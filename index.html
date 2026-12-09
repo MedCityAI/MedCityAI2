@@ -1,14 +1,14 @@
 <!DOCTYPE HTML>
 <!--
-	MedCityAI - Real-time research analytics
+	Med City Research - Real-time research analytics
 -->
 <html lang="en">
 	<head>
-		<title>MedCityAI - Rochester MN Biomedical Research</title>
+		<title>Med City Research - Rochester MN Biomedical Research</title>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
-		<meta property="og:site_name" content="MedCityAI" />
-		<meta property="og:title" content="MedCityAI - Rochester MN Biomedical Research" />
+		<meta property="og:site_name" content="Med City Research" />
+		<meta property="og:title" content="Med City Research - Rochester MN Biomedical Research" />
 		<meta property="og:description" content="Real-time biomedical research feed for Rochester, Minnesota." />
 		<meta property="og:url" content="https://www.medcityai.com/" />
 		<meta property="og:type" content="website" />
@@ -396,6 +396,18 @@
 			box-sizing: border-box;
 			position: relative;
 			perspective: 1000px;
+		}
+		.instagram-card {
+			border-radius: 8px;
+			box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+		}
+		.instagram-card iframe {
+			display: block;
+			width: 100%;
+			height: 540px;
+			border: 0;
+			border-radius: 8px;
+			background: #fff;
 		}
 		
 	.card-flip-container {
@@ -1574,6 +1586,8 @@
 		/* Responsive design */
 		@media (max-width: 900px) {
 			.results { column-count: 2; }
+			.instagram-card { container-type: inline-size; }
+			.instagram-card iframe { height: calc(125cqw + 220px); }
 			.hero-section {
 				min-height: 240px;
 				display: flex;
@@ -2383,12 +2397,7 @@
 									.results { padding: 0 14px !important; }
 									.filter-bar-content { padding: 0 6px !important; }
 									.filter-bar-content #pubmed-results { padding: 20px 0 !important; }
-									.top-bar-content { box-sizing: border-box; gap: 8px; }
-									.top-bar-content .logo { flex: 0 1 auto; min-width: 0; margin: 0 !important; }
-									.top-bar-content .logo img { height: auto !important; width: min(309px, 55vw) !important; max-width: none; }
-									.top-bar-content > div:last-child { gap: 8px !important; flex-shrink: 0; }
-									.top-bar-content { position: relative; justify-content: center; }
-									.top-bar-content > div:last-child { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); }
+									.top-bar-content { max-width: 1200px !important; padding: 0 20px; }
 									.hero-left p.hero-tagline { text-align: center !important; }
 								}
 								/* Hero tagline: always exactly two lines, scaled to the column width */
@@ -2443,7 +2452,7 @@
 					</div>
 					<div class="hero-right">
 						<div class="chart-container">
-							<img src="images/medcityai_simple1.png" alt="MedCityAI Logo" style="width: auto; height: 70%; border-radius: 8px; filter: brightness(0) invert(1);" />
+							<img src="images/medcityai_simple1.png" alt="Med City Research Logo" style="width: auto; height: 70%; border-radius: 8px; filter: brightness(0) invert(1);" />
 						</div>
 					</div>
 			</section>
@@ -2510,10 +2519,10 @@
 		<!-- Footer -->
 			<footer id="footer">
 				<ul class="icons">
-					<li><a href="https://www.linkedin.com/company/medcityai" aria-label="Follow MedCityAI on LinkedIn" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit;">Follow MedCityAI on LinkedIn <i class="fab fa-linkedin-in" style="font-size: 1.3em; color: #0a66c2;"></i></a></li>
+					<li><a href="https://www.linkedin.com/company/medcityai" aria-label="Follow Med City Research on LinkedIn" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit;">Follow Med City Research on LinkedIn <i class="fab fa-linkedin-in" style="font-size: 1.3em; color: #0a66c2;"></i></a></li>
 				</ul>
 				<ul class="copyright">
-					<li>&copy; MedCityAI</li><li>Design: <a href="http://html5up.net">HTML5 UP</a></li><li><a href="terms_of_use.html" style="color: #999;">Terms</a> | <a href="privacy_policy.html" style="color: #999;">Privacy</a> | <a href="cookie_policy.html" style="color: #999;">Cookies</a></li>
+					<li>&copy; Med City Research</li><li>Design: <a href="http://html5up.net">HTML5 UP</a></li><li><a href="terms_of_use.html" style="color: #999;">Terms</a> | <a href="privacy_policy.html" style="color: #999;">Privacy</a> | <a href="cookie_policy.html" style="color: #999;">Cookies</a></li>
 				</ul>
 			</footer>
 		</div>
@@ -2521,7 +2530,7 @@
 		<!-- Welcome Modal -->
 		<div class="welcome-modal" id="welcomeModal">
 			<div class="welcome-content">
-				<h2>Welcome to MedCityAI!</h2>
+				<h2>Welcome to Med City Research!</h2>
 				<p class="subheader">Select topics of interest to you</p>
 				<div class="topics-grid" id="topicsGrid">
 					<button class="topic-button" onclick="toggleTopic(this, 'Radiology')">Radiology</button>
@@ -3400,6 +3409,23 @@ function showSharePageLoading() {
 			return sentences.slice(-2).join(' ').trim();
 		}
 
+		window.addEventListener('message', (event) => {
+			if (event.origin !== 'https://www.instagram.com' || typeof event.data !== 'string') return;
+
+			let message;
+			try {
+				message = JSON.parse(event.data);
+			} catch (e) {
+				return;
+			}
+			const height = message && message.type === 'MEASURE' && message.details && message.details.height;
+			if (typeof height !== 'number' || !Number.isFinite(height) || height <= 0) return;
+
+			const frame = Array.from(document.querySelectorAll('.instagram-card iframe'))
+				.find(iframe => iframe.contentWindow === event.source);
+			if (frame) frame.style.height = `${Math.ceil(height)}px`;
+		});
+
 		// Inserts a random Instagram post card after roughly every 10 article cards.
 		// Post permalinks live in assets/data/instagram-posts.json (no API token needed).
 		async function insertInstagramCards() {
@@ -3425,7 +3451,7 @@ function showSharePageLoading() {
 				if (posts.length) {
 					const [, postType, shortcode] = posts[n % posts.length].match(/instagram\.com\/(?:[^/?#]+\/)?(p|reel)\/([\w-]+)/);
 					const embedUrl = `https://www.instagram.com/${postType}/${shortcode}/embed/`;
-					card.innerHTML = `<iframe src="${embedUrl}" title="Instagram post from Med City Makerspace" loading="lazy" allowtransparency="true" scrolling="no" style="width:100%;height:540px;border:0;border-radius:8px;background:#fff;"></iframe>`;
+					card.innerHTML = `<iframe src="${embedUrl}" title="Instagram post from Med City Makerspace" loading="lazy" allowtransparency="true" scrolling="no"></iframe>`;
 				} else {
 					card.innerHTML = `<div style="padding:24px;text-align:center;background:#fff;border-radius:8px;"><i class="fab fa-instagram" style="font-size:32px;color:#c13584;"></i><p style="margin:10px 0;color:#1a237e;font-weight:600;">Med City Makerspace</p><a href="${IG_PROFILE}" target="_blank" rel="noopener">See our latest posts on Instagram</a></div>`;
 				}
@@ -3502,7 +3528,7 @@ function showSharePageLoading() {
 					<h2 class="article-overlay-title" id="articleOverlayTitle">${escapeHtml(title)}</h2>
 					<div class="article-overlay-authors-line">${escapeHtml(authorLine)}</div>
 					<div class="article-overlay-meta">${escapeHtml(journal)} · ${escapeHtml(pubdate)}${year ? ` · ${escapeHtml(year)}` : ''} · PMID ${escapeHtml(pmid)}</div>
-					<img class="article-overlay-logo" src="images/medcityai_logo1.png" alt="MedCityAI logo" />
+					<img class="article-overlay-logo" src="images/medcityai_logo1.png" alt="Med City Research logo" />
 				</div>
 				<div class="article-overlay-body">
 					${llmSummary && llmSummary !== 'No abstract available.' ? `
@@ -3532,7 +3558,7 @@ function showSharePageLoading() {
 								<i class="fas fa-copy"></i> Copy Share Text
 							</button>
 						</div>
-						<p class="article-overlay-blurb">MedCityAI is a Rochester, MN research platform to celebrate local research progress.</p>
+						<p class="article-overlay-blurb">Med City Research is a Rochester, MN research platform to celebrate local research progress.</p>
 					</div>
 				</div>
 			`;
@@ -4134,7 +4160,7 @@ function showSharePageLoading() {
 										<div class="card-back-summary" style="font-size: 15px; font-weight: 400; line-height: 1.8; color: #1a237e; text-align: center; display: flex; align-items: center; justify-content: center; height: 100%;">
 											<div>
 												Thank you for visiting and helping build our local research community.<br><br>
-												— MedCityAI Team
+												— Med City Research Team
 											</div>
 										</div>
 									` : hasLlmSummary ? `
@@ -4172,7 +4198,7 @@ function showSharePageLoading() {
 		const instructionArticle = {
 			isInstruction: true,
 			pmid: 'instruction',
-			title: 'How to use MedCityAI',
+			title: 'How to use Med City Research',
 			abstract: '',
 			journal: '',
 			pubdate: '',
