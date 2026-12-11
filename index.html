@@ -1185,9 +1185,9 @@
 			z-index: 1;
 		}
 		.hero-content {
-			max-width: 1200px;
+			max-width: var(--layout-max-width);
 			margin: 0 auto;
-			padding: 0 20px;
+			padding: 0 var(--layout-side-padding);
 			display: grid;
 			grid-template-columns: minmax(0, 1fr) 350px;
 			gap: 60px;
@@ -1584,6 +1584,9 @@
 		}
 
 		/* Responsive design */
+		@media (min-width: 901px) {
+			.all-publications-section .results { padding: 0; }
+		}
 		@media (max-width: 900px) {
 			.results { column-count: 2; }
 			.instagram-card { container-type: inline-size; }
@@ -2393,7 +2396,7 @@
 								/* Sizing: tiny side margins on small screens */
 								@media (max-width: 900px) {
 									:root { --layout-max-width: 100%; --layout-side-padding: 6px; }
-									.hero-content { padding: 24px 6px 16px 6px !important; }
+									.hero-content { padding: 24px 20px 16px !important; }
 									.results { padding: 0 14px !important; }
 									.filter-bar-content { padding: 0 6px !important; }
 									.filter-bar-content #pubmed-results { padding: 20px 0 !important; }
@@ -2406,6 +2409,9 @@
 								.hero-left p.hero-tagline {
 									font-size: min(56px, 6.2cqw) !important;
 									line-height: 1.22 !important;
+								}
+								@media (min-width: 901px) {
+									.hero-left p.hero-tagline { font-size: min(64px, 6.2cqw) !important; }
 								}
 								.hero-tagline-line { white-space: nowrap !important; }
 							</style>
