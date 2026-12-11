@@ -3436,11 +3436,14 @@ function showSharePageLoading() {
 		// Post permalinks live in assets/data/instagram-posts.json (no API token needed).
 		async function insertInstagramCards() {
 			const IG_PROFILE = 'https://www.instagram.com/medcitymakerspace/';
+			const results = document.getElementById('pubmed-results');
+			const renderedResults = results.firstElementChild;
 			let posts = [];
 			try {
 				const res = await fetch('assets/data/instagram-posts.json', { cache: 'no-cache' });
 				if (res.ok) posts = await res.json();
 			} catch (e) { /* fall back to profile card */ }
+			if (window.selectedSpecialty !== 'all' || results.firstElementChild !== renderedResults) return;
 			posts = (Array.isArray(posts) ? posts : [])
 				.filter(u => /^https:\/\/www\.instagram\.com\/(?:[^/?#]+\/)?(?:p|reel)\/[\w-]+\/?(?:\?.*)?$/.test(u));
 			// Shuffle so posts appear in random order
@@ -4276,13 +4279,13 @@ function showSharePageLoading() {
     
 	// Initialize like buttons after articles are rendered
 	initializeLikes();
-	insertInstagramCards();
 	// Store selected specialty globally for conditional rendering
 	if (typeof window !== 'undefined' && window.selectedSpecialty !== undefined) {
 		// already set by filter bar
 	} else {
 		window.selectedSpecialty = 'all';
 	}
+	if (window.selectedSpecialty === 'all') insertInstagramCards();
 	
 	// Show pagination message if there are more articles than displayed
 	const totalAvailable = otherArticles.length;
