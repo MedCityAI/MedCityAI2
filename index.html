@@ -384,14 +384,19 @@
 			max-width: var(--layout-max-width);
 			margin: 20px auto;
 			padding: 0 var(--layout-side-padding);       /* Mason grid padding setting */
-			column-count: 3;
-			column-gap: 20px;
+			display: grid;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: 20px;
+			align-items: start;
+		}
+		.results-column {
+			min-width: 0;
 		}
 		.result-item {
 			background: transparent;
 			border-radius: 10px;
 			margin: 0 0 20px;
-			display: inline-block;
+			display: block;
 			width: 100%;
 			box-sizing: border-box;
 			position: relative;
@@ -1594,7 +1599,7 @@
 			.all-publications-section .results { padding: 0; }
 		}
 		@media (max-width: 900px) {
-			.results { column-count: 2; }
+			.results { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 			.weekly-publications-title { padding: 0 14px; }
 			.hero-section {
 				min-height: 240px;
@@ -1670,7 +1675,7 @@
 			}
 		}
 	@media (max-width: 600px) {
-		.results { column-count: 1; }
+		.results { grid-template-columns: 1fr; }
 		.result-item { margin: 0 0 20px; }
 		.hero-section {
 			min-height: 240px;
@@ -3685,6 +3690,32 @@ function showSharePageLoading() {
 
 
 	// PubMed data display with search and pagination (now using CSV data)
+	function getResultsColumnCount() {
+		if (window.matchMedia('(max-width: 600px)').matches) return 1;
+		if (window.matchMedia('(max-width: 900px)').matches) return 2;
+		return 3;
+	}
+
+	function arrangeResultsColumns() {
+		const columnCount = getResultsColumnCount();
+		document.querySelectorAll('#pubmed-results .results').forEach(results => {
+			const cards = Array.from(results.querySelectorAll('.result-item'));
+			const baseSize = Math.floor(cards.length / columnCount);
+			const extra = cards.length % columnCount;
+			const columns = document.createDocumentFragment();
+			let cardIndex = 0;
+
+			for (let i = 0; i < columnCount; i++) {
+				const column = document.createElement('div');
+				column.className = 'results-column';
+				const end = cardIndex + baseSize + (i < extra ? 1 : 0);
+				while (cardIndex < end) column.appendChild(cards[cardIndex++]);
+				columns.appendChild(column);
+			}
+			results.replaceChildren(columns);
+		});
+	}
+
 	async function fetchPubMedResults(searchQuery = '', page = 1) {
 		currentSearchQuery = searchQuery;
 		currentPage = page;
@@ -4235,7 +4266,8 @@ function showSharePageLoading() {
 		finalHTML += `<p style="text-align:center; padding:40px; color:#666;">No results found for this specialty.</p>`;
 	}
 
-	document.getElementById("pubmed-results").innerHTML = finalHTML;        
+	document.getElementById("pubmed-results").innerHTML = finalHTML;
+	arrangeResultsColumns();
     
 	// Initialize like buttons after articles are rendered
 	initializeLikes();
@@ -4819,6 +4851,16 @@ function showSharePageLoading() {
 					openArticleOverlay(pmidFromUrl);
 				}
 			});
+
+			let layout = `${getResultsColumnCount()}-${window.matchMedia('(max-width: 768px)').matches}`;
+			window.addEventListener('resize', () => {
+				const nextLayout = `${getResultsColumnCount()}-${window.matchMedia('(max-width: 768px)').matches}`;
+				if (nextLayout === layout) return;
+				layout = nextLayout;
+				fetchPubMedResults(currentSearchQuery || '', 1).catch(error => {
+					console.error('Error updating results layout:', error);
+				});
+			});
 		});
 		</script>
 
@@ -4979,6 +5021,6 @@ function showSharePageLoading() {
 			}
 		});
 		</script>
-		<script src="assets/js/navigation.js" defer></script>
+		<script src="assets/js/navigation.js?v=20261231" defer></script>
 	</body>
 </html>
