@@ -29,9 +29,9 @@
                 </div>
             </div>
         </nav>
-        <a class="umr-floating-logo" href="https://r.umn.edu/" target="_blank" rel="noopener noreferrer" aria-label="Visit the University of Minnesota Rochester website">
+        ${getCurrentPage() !== 'index' ? `<a class="umr-floating-logo" href="https://r.umn.edu/" target="_blank" rel="noopener noreferrer" aria-label="Visit the University of Minnesota Rochester website">
             <img src="images/UMR_logo_V1.jpg" alt="" />
-        </a>
+        </a>` : ''}
         
         <!-- Mobile Menu -->
         <div id="mobile-menu" class="mobile-menu" aria-hidden="true">

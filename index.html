@@ -397,20 +397,6 @@
 			position: relative;
 			perspective: 1000px;
 		}
-		.instagram-card {
-			border-radius: 8px;
-			box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-		}
-		.instagram-card iframe {
-			display: block;
-			width: 100%;
-			margin: 0 auto;
-			height: 540px;
-			border: 0;
-			border-radius: 8px;
-			background: #fff;
-		}
-		
 	.card-flip-container {
 		position: relative;
 		width: 100%;
@@ -856,6 +842,25 @@
 				linear-gradient(135deg, rgba(52, 152, 219, 0.16), rgba(41, 128, 185, 0.1));
 			background-size: 14px 14px, 100% 100%;
 			box-shadow: 0 8px 24px rgba(41, 128, 185, 0.15);
+		}
+
+		.weekly-publications-title {
+			margin: 0;
+			color: #5b7182;
+			font-size: 18px;
+			font-weight: 700;
+			letter-spacing: 0.3px;
+			line-height: 1.1;
+			text-align: center;
+		}
+
+		.weekly-publications-title span {
+			color: #3498db;
+		}
+
+		.new-today-section + .all-publications-section .weekly-publications-title {
+			border-top: 1px solid #d5e0e9;
+			padding-top: 18px;
 		}
 
 		#footer .icons,
@@ -1590,8 +1595,7 @@
 		}
 		@media (max-width: 900px) {
 			.results { column-count: 2; }
-			.instagram-card { container-type: inline-size; }
-			.instagram-card iframe { height: calc(125cqw + 220px); }
+			.weekly-publications-title { padding: 0 14px; }
 			.hero-section {
 				min-height: 240px;
 				display: flex;
@@ -3416,60 +3420,6 @@ function showSharePageLoading() {
 			return sentences.slice(-2).join(' ').trim();
 		}
 
-		window.addEventListener('message', (event) => {
-			if (event.origin !== 'https://www.instagram.com' || typeof event.data !== 'string') return;
-
-			let message;
-			try {
-				message = JSON.parse(event.data);
-			} catch (e) {
-				return;
-			}
-			const height = message && message.type === 'MEASURE' && message.details && message.details.height;
-			if (typeof height !== 'number' || !Number.isFinite(height) || height <= 0) return;
-
-			const frame = Array.from(document.querySelectorAll('.instagram-card iframe'))
-				.find(iframe => iframe.contentWindow === event.source);
-			if (frame) frame.style.height = `${Math.ceil(height)}px`;
-		});
-
-		// Inserts a random Instagram post card after roughly every 10 article cards.
-		// Post permalinks live in assets/data/instagram-posts.json (no API token needed).
-		async function insertInstagramCards() {
-			const IG_PROFILE = 'https://www.instagram.com/medcitymakerspace/';
-			const results = document.getElementById('pubmed-results');
-			const renderedResults = results.firstElementChild;
-			let posts = [];
-			try {
-				const res = await fetch('assets/data/instagram-posts.json', { cache: 'no-cache' });
-				if (res.ok) posts = await res.json();
-			} catch (e) { /* fall back to profile card */ }
-			if (window.selectedSpecialty !== 'all' || results.firstElementChild !== renderedResults) return;
-			posts = (Array.isArray(posts) ? posts : [])
-				.filter(u => /^https:\/\/www\.instagram\.com\/(?:[^/?#]+\/)?(?:p|reel)\/[\w-]+\/?(?:\?.*)?$/.test(u));
-			// Shuffle so posts appear in random order
-			for (let i = posts.length - 1; i > 0; i--) {
-				const j = Math.floor(Math.random() * (i + 1));
-				[posts[i], posts[j]] = [posts[j], posts[i]];
-			}
-			document.querySelectorAll('.instagram-card').forEach(el => el.remove());
-			const items = Array.from(document.querySelectorAll('#pubmed-results .result-item'));
-			let n = 0;
-			for (let i = 9; i < items.length; i += 10 + Math.floor(Math.random() * 3) - 1) {
-				const card = document.createElement('div');
-				card.className = 'result-item instagram-card';
-				if (posts.length) {
-					const [, postType, shortcode] = posts[n % posts.length].match(/instagram\.com\/(?:[^/?#]+\/)?(p|reel)\/([\w-]+)/);
-					const embedUrl = `https://www.instagram.com/${postType}/${shortcode}/embed/`;
-					card.innerHTML = `<iframe src="${embedUrl}" title="Instagram post from Med City Makerspace" loading="lazy" allowtransparency="true" scrolling="no"></iframe>`;
-				} else {
-					card.innerHTML = `<div style="padding:24px;text-align:center;background:#fff;border-radius:8px;"><i class="fab fa-instagram" style="font-size:32px;color:#c13584;"></i><p style="margin:10px 0;color:#1a237e;font-weight:600;">Med City Makerspace</p><a href="${IG_PROFILE}" target="_blank" rel="noopener">See our latest posts on Instagram</a></div>`;
-				}
-				n++;
-				items[i].after(card);
-			}
-		}
-
 		function buildArticleShareUrl(pmid) {
 			const fallbackOrigin = 'https://medcityai.com';
 			const origin = window.location.origin && window.location.origin !== 'null'
@@ -3758,13 +3708,10 @@ function showSharePageLoading() {
 			filteredArticlesData = [...allArticlesData];
 		}
 		
-		// Filter to show only articles from the last 7 days
+		const selectedSpecialty = window.selectedSpecialty || 'all';
 		const now = new Date();
-		// Set to end of today to ensure we only show articles up to today
 		const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
-		const sevenDaysAgo = new Date(now.getTime() - (7 * 24 * 60 * 60 * 1000));
-		// Filter to show only articles from the last 30 days
-		const thirtyDaysAgo = new Date(now.getTime() - (30 * 24 * 60 * 60 * 1000));
+		const startOfWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
 
 		const monthNames = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 		
@@ -3773,8 +3720,8 @@ function showSharePageLoading() {
 				const monthNum = monthNames.indexOf(article.month);
 				if (monthNum > 0) {
 					const articleDate = new Date(article.year, monthNum - 1, article.day);
-					// Exclude future articles and only show articles from the last 30 days
-					return articleDate >= thirtyDaysAgo && articleDate <= endOfToday;
+					return articleDate <= endOfToday &&
+						(selectedSpecialty !== 'all' || articleDate >= startOfWeek);
 				}
 			}
 			return false; // Exclude articles without valid dates
@@ -3791,21 +3738,24 @@ function showSharePageLoading() {
 			
 		// Check if we have results
 		if (filteredArticlesData.length === 0) {
-			document.getElementById("pubmed-results").innerHTML = "<p style='text-align:center; padding:40px; color:#666;'>No results found. Try a different search term.</p>";
+			document.getElementById("pubmed-results").innerHTML = selectedSpecialty === 'all'
+				? '<div class="all-publications-section"><h3 class="weekly-publications-title">Recently Published &middot; Last 7 Days <span>(0)</span></h3><p style="text-align:center; padding:40px; color:#666;">No publications found in the last 7 days.</p></div>'
+				: "<p style='text-align:center; padding:40px; color:#666;'>No results found. Try a different search term.</p>";
 			document.getElementById("pagination-controls").style.display = 'none';
 			return;
 		}
 		
 		// Show the separate Fresh box only for "all" on non-mobile screens.
 		const isMobileViewport = window.matchMedia('(max-width: 768px)').matches;
-		const showFreshOffThePress = (window.selectedSpecialty === 'all') && !isMobileViewport;
+		const showFreshOffThePress = selectedSpecialty === 'all' && !isMobileViewport;
 		
 		// Separate articles into today and other
 		const todayArticles = [];
 		const otherArticles = [];
 		
-		// Get current date for recency badge logic (reuse 'now' and 'sevenDaysAgo' already declared above)
+		// Get current date for recency badge logic
 		const twoDaysAgo = new Date(now.getTime() - (2 * 24 * 60 * 60 * 1000));
+		const startOfYesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
 		
 		// First pass: classify and separate articles
 		filteredArticlesData.forEach(article => {
@@ -3847,8 +3797,11 @@ function showSharePageLoading() {
 			
 			// Store specialties with article for later use
 			article._specialties = specialties;
+			if (selectedSpecialty !== 'all' && !specialties.includes(selectedSpecialty)) {
+				return;
+			}
 			
-			// Parse article date to check if it's from today (last 48 hours)
+			// Parse article date to separate today's and yesterday's publications.
 			let articleDate = null;
 			const monthNames = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 			const year = article.year;
@@ -3868,16 +3821,9 @@ function showSharePageLoading() {
 			}
 			
 			// Only separate "today" articles when the dedicated Fresh section is visible.
-			const isFromToday = articleDate && articleDate >= twoDaysAgo && articleDate <= endOfToday;
-			if (showFreshOffThePress && isFromToday) {
-				// Only include articles published from two days ago up to today (no future articles)
-				if (articleDate) {
-					const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1); // yesterday
-					if (articleDate >= start && articleDate <= endOfToday) {
-						todayArticles.push(article);
-						return; // Skip adding to matching/other articles
-					}
-				}
+			if (showFreshOffThePress && articleDate && articleDate >= startOfYesterday && articleDate <= endOfToday) {
+				todayArticles.push(article);
+				return;
 			}
 			
 			// All non-today articles go to otherArticles
@@ -4245,7 +4191,7 @@ function showSharePageLoading() {
 		finalHTML += `
 			<div class="new-today-section">
 			<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;">
-			<h3 style="margin:0;color:#1b4c7d;font-size:18px;font-weight:600;letter-spacing:0.3px;line-height:1.1;"><i class="fas fa-bell" style="margin-right:6px;color:#2980b9;"></i>FRESH OFF THE PRESS  <span style="color:#3498db;font-weight:600;">(${displayedToday.length})</span></h3>
+			<h3 style="margin:0;color:#1b4c7d;font-size:18px;font-weight:600;letter-spacing:0.3px;line-height:1.1;"><i class="fas fa-bell" style="margin-right:6px;color:#2980b9;"></i>Fresh off the Press &middot; Last 24 Hours <span style="color:#3498db;font-weight:600;">(${displayedToday.length})</span></h3>
 			</div>
 			<div class="results">`;
     
@@ -4259,21 +4205,34 @@ function showSharePageLoading() {
 			</div>`;
 	}
 	
-	// All publications section - limit to remaining space up to maxTotal
-	const remainingSlots = maxTotal - displayedCount;
+	// Limit the weekly feed while retaining all matching specialty results.
+	const remainingSlots = selectedSpecialty === 'all'
+		? Math.max(0, maxTotal - displayedCount)
+		: otherArticles.length;
 	
 	// Show remaining articles up to the limit
 	let allRemainingArticles = otherArticles.slice(0, remainingSlots);
 	
-	if (allRemainingArticles.length > 0) {
-		finalHTML += `<div class="all-publications-section"><div class="results">`;
+	if (selectedSpecialty === 'all' || allRemainingArticles.length > 0) {
+		finalHTML += `<div class="all-publications-section">`;
+		if (selectedSpecialty === 'all') {
+			finalHTML += `<h3 class="weekly-publications-title">Recently Published &middot; Last 7 Days <span>(${todayArticles.length + otherArticles.length})</span></h3>`;
+		}
+		if (allRemainingArticles.length > 0) {
+			finalHTML += `<div class="results">`;
 		
-		allRemainingArticles.forEach(article => {
-			finalHTML += renderArticle(article);
-		});
+			allRemainingArticles.forEach(article => {
+				finalHTML += renderArticle(article);
+			});
 		
-		finalHTML += `</div></div>`;
+			finalHTML += `</div>`;
+		} else {
+			finalHTML += `<p style="text-align:center; padding:40px; color:#666;">No other publications found in the last 7 days.</p>`;
+		}
+		finalHTML += `</div>`;
 		displayedCount += allRemainingArticles.length;
+	} else {
+		finalHTML += `<p style="text-align:center; padding:40px; color:#666;">No results found for this specialty.</p>`;
 	}
 
 	document.getElementById("pubmed-results").innerHTML = finalHTML;        
@@ -4286,11 +4245,9 @@ function showSharePageLoading() {
 	} else {
 		window.selectedSpecialty = 'all';
 	}
-	if (window.selectedSpecialty === 'all') insertInstagramCards();
-	
 	// Show pagination message if there are more articles than displayed
 	const totalAvailable = otherArticles.length;
-	if (totalAvailable > displayedCount) {
+	if (totalAvailable > allRemainingArticles.length) {
 		document.getElementById("pagination-controls").style.display = 'block';
 		document.getElementById("pageInfo").innerHTML = `<a href="search.html" style="color: #0056a3; text-decoration: none; font-weight: 500;">Search</a> to discover more articles`;
 		document.getElementById("prevPage").style.display = 'none';
